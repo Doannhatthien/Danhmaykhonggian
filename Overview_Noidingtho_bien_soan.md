@@ -1,85 +1,118 @@
 # Overview (biên soạn từ Noidungtho.md)
 
-> Ghi chú: Bản tóm lược này được sắp xếp theo 5 mục: **Product**, **Framework/Library/Sourcecode**, **Research**, **Dataset**, **Metric**. Trích dẫn dùng định dạng **tác giả-năm** và **không dùng “et al.”**.
+Nguồn biên soạn: `Noidungtho.md` trong repo `Doannhatthien/Danhmaykhonggian`.
 
-## 1) Product
-
-- **Mục tiêu sản phẩm**: xây dựng hệ thống/ứng dụng nhận dạng hoặc khám phá mẫu trong **đám mây điểm 3D** (point cloud) với các tác vụ điển hình như phân loại, phân đoạn, phát hiện/định vị đối tượng.
-- **Đầu vào/đầu ra**:
-  - Đầu vào: point cloud (XYZ, có thể kèm RGB/Intensity), đôi khi kèm metadata từ LiDAR.
-  - Đầu ra: nhãn lớp (classification), nhãn từng điểm (segmentation), hoặc hộp bao 3D (3D detection).
-- **Bối cảnh ứng dụng**: thị giác máy tính 3D cho robot, xe tự hành, bản đồ số, mô hình hoá không gian.
-
-## 2) Framework/Library/Sourcecode
-
-- **PyTorch**: nền tảng deep learning phổ biến cho các mô hình xử lý point cloud.
-- **Open3D**: hỗ trợ đọc/ghi, trực quan hoá, xử lý hình học 3D cơ bản.
-- **MinkowskiEngine (Sparse Convolution)**: phục vụ các kiến trúc CNN thưa (sparse CNN) cho dữ liệu 3D dạng voxel/sparse tensor.
-- **MMDetection3D / OpenMMLab**: framework cho 3D detection/segmentation, thuận lợi cho cấu hình pipeline và benchmark.
-- **Nguồn code tham khảo** (theo hướng mô hình phổ biến):
-  - PointNet/PointNet++ (Qi, Su, Mo, Guibas 2017; Qi, Yi, Su, Guibas 2017)
-  - DGCNN (Wang, Sun, Liu, Sarma, Bronstein, Solomon 2019)
-  - RandLA-Net (Hu, Yang, Xie, Li 2020)
-  - KPConv (Thomas, Qi, Deschaud, Marcotegui, Goulette, Guibas 2019)
-
-## 3) Research
-
-### 3.1 Các hướng tiếp cận chính cho point cloud
-
-- **Point-based**: làm việc trực tiếp trên tập điểm; tiêu biểu là PointNet và PointNet++ (Qi, Su, Mo, Guibas 2017; Qi, Yi, Su, Guibas 2017).
-- **Graph-based / Edge-based**: xây dựng đồ thị k-NN động và học đặc trưng cạnh; tiêu biểu là DGCNN (Wang, Sun, Liu, Sarma, Bronstein, Solomon 2019).
-- **Voxel-based / Sparse convolution**: lượng tử hoá không gian 3D thành voxel, dùng tích chập thưa để giảm chi phí; thường triển khai qua MinkowskiEngine.
-- **Projection/Multi-view**: chiếu 3D sang 2D (range image/multi-view) để tận dụng CNN 2D, sau đó ánh xạ lại 3D.
-
-### 3.2 Vấn đề nghiên cứu trọng tâm
-
-- **Tính bất biến theo hoán vị và biến đổi hình học**: point cloud không có thứ tự; mô hình cần ổn định với phép quay, tịnh tiến, nhiễu.
-- **Mật độ điểm không đồng đều & che khuất**: LiDAR thường thưa ở xa; cần chiến lược sampling/aggregation robust.
-- **Hiệu năng tính toán**: point cloud lớn gây chi phí cao; sparse conv, downsampling, và attention hiệu quả là hướng quan trọng.
-- **Khả năng tổng quát hoá miền (domain shift)**: khác biệt cảm biến/môi trường; thường cần augmentation, adaptation.
-
-## 4) Dataset
-
-- **ModelNet40**: benchmark phân loại đối tượng 3D, thường dùng cho đánh giá classification (Wu, Song, Khosla, Yu, Zhang, Tang, Xiao 2015).
-- **ShapeNet**: tập dữ liệu hình dạng 3D lớn, hay dùng cho segmentation/part segmentation (Chang, Funkhouser, Guibas, Hanrahan, Huang, Li, Savarese, Savva, Song, Su, Xiao, Yi, Yu 2015).
-- **S3DIS (Stanford Large-Scale 3D Indoor Spaces)**: segmentation trong nhà (Armeni, Sener, Zamir, Jiang, Brilakis, Fischer, Savarese 2016).
-- **ScanNet**: quét 3D trong nhà, hỗ trợ semantic/instance segmentation và 3D perception (Dai, Chang, Savva, Halber, Funkhouser, Niessner 2017).
-- **KITTI**: LiDAR/vision cho xe tự hành, thường dùng cho 3D detection (Geiger, Lenz, Urtasun 2012).
-- **nuScenes**: dữ liệu đa cảm biến quy mô lớn cho autonomous driving (Caesar, Bankiti, Lang, Vora, Liong, Xu, Krishnan, Pan, Baldan, Beijbom 2020).
-- **SemanticKITTI**: semantic segmentation LiDAR theo chuỗi thời gian, chuẩn hoá từ KITTI odometry (Behley, Garbade, Milioto, Quenzel, Behnke, Stachniss, Gall 2019).
-- **Waymo Open Dataset**: dữ liệu xe tự hành lớn cho detection/tracking (Sun, Kretzschmar, Dotiwalla, Chouard, Patnaik, Tsui, Guo, Zhou, Chai, Caine, Vasudevan, Han, Ngiam, Vasconcelos, Wang, Undurti, Yi, Bansal, Athalye 2020).
-
-## 5) Metric
-
-Tùy tác vụ, các thước đo thường dùng:
-
-- **Classification**:
-  - Overall Accuracy (OA)
-  - Mean Class Accuracy (mAcc)
-- **Semantic Segmentation**:
-  - mIoU (mean Intersection over Union)
-  - OA, per-class IoU
-- **3D Object Detection**:
-  - AP / mAP theo IoU threshold (ví dụ 0.25/0.5 với 3D, hoặc chuẩn riêng của KITTI/nuScenes)
-  - NDS (nuScenes Detection Score) (Caesar, Bankiti, Lang, Vora, Liong, Xu, Krishnan, Pan, Baldan, Beijbom 2020)
-- **Instance Segmentation / Panoptic 3D** (nếu có):
-  - mAP instance
-  - PQ (Panoptic Quality)
+- Mục tiêu: bóc tách và sắp xếp lại nội dung theo 5 tiêu chí **Overview**: (1) Product, (2) Framework/Library/Sourcecode, (3) Research, (4) Dataset, (5) Metric.
+- Quy ước trích dẫn:
+  - Dùng dạng **(Tác giả đại diện, năm)**.
+  - Khi tài liệu có nhiều tác giả, chỉ ghi **1 tác giả đại diện** (không dùng “et al.”).
+  - Các dòng bắt đầu bằng **Excerpt:** được giữ như “đoạn trích” mà người tổng hợp đã lấy từ link gốc.
 
 ---
 
-## Tài liệu tham khảo (trích dẫn tác giả-năm)
+## 1) Product (Sản phẩm)
 
-- Armeni, I., Sener, O., Zamir, A. R., Jiang, H., Brilakis, I., Fischer, M., Savarese, S. (2016). S3DIS.
-- Behley, J., Garbade, M., Milioto, A., Quenzel, J., Behnke, S., Stachniss, C., Gall, J. (2019). SemanticKITTI.
-- Caesar, H., Bankiti, V., Lang, A. H., Vora, S., Liong, V. E., Xu, Q., Krishnan, A., Pan, Y., Baldan, G., Beijbom, O. (2020). nuScenes.
-- Chang, A. X., Funkhouser, T., Guibas, L., Hanrahan, P., Huang, Q., Li, Z., Savarese, S., Savva, M., Song, S., Su, H., Xiao, J., Yi, L., Yu, F. (2015). ShapeNet.
-- Dai, A., Chang, A. X., Savva, M., Halber, M., Funkhouser, T., Niessner, M. (2017). ScanNet.
-- Geiger, A., Lenz, P., Urtasun, R. (2012). KITTI.
-- Hu, Q., Yang, B., Xie, L., Li, S. (2020). RandLA-Net.
-- Qi, C. R., Su, H., Mo, K., Guibas, L. J. (2017). PointNet.
-- Qi, C. R., Yi, L., Su, H., Guibas, L. J. (2017). PointNet++.
-- Sun, P., Kretzschmar, H., Dotiwalla, X., Chouard, A., Patnaik, V., Tsui, P., Guo, J., Zhou, Y., Chai, Y., Caine, B., Vasudevan, V., Han, W., Ngiam, J., Vasconcelos, N., Wang, P., Undurti, A., Yi, P., Bansal, D., Athalye, A. (2020). Waymo Open Dataset.
-- Thomas, H., Qi, C. R., Deschaud, J. E., Marcotegui, B., Goulette, F., Guibas, L. J. (2019). KPConv.
-- Wang, Y., Sun, Y., Liu, Z., Sarma, S. E., Bronstein, M. M., Solomon, J. M. (2019). DGCNN.
-- Wu, Z., Song, S., Khosla, A., Yu, F., Zhang, L., Tang, X., Xiao, J. (2015). ModelNet.
+### 1.1. Hướng sản phẩm/ứng dụng hỗ trợ người khiếm thị
+Các tài liệu cho thấy nhu cầu thực tế nổi bật là **nhận dạng mệnh giá tiền giấy bằng camera smartphone** nhằm hỗ trợ người khiếm thị, tránh nhầm lẫn và lừa đảo trong giao dịch.
+
+- Excerpt: "The recognition of currency banknotes is an important task for visually impaired people... This study aims to develop an efficient system for Saudi Riyal banknote recognition using ensemb[...]" (Albattah, 2024)
+
+Ngoài nhận dạng mệnh giá, một số hướng mở rộng tập trung vào **phát hiện tiền giả** và triển khai phản hồi cho người dùng (âm thanh/rung), hướng tới ứng dụng di động thời gian thực. (Chhabra, 2025; Navaneetha, 2022)
+
+### 1.2. Hướng ứng dụng ngân hàng/ATM và yêu cầu công nghiệp
+Một số nghiên cứu tiếp cận bài toán theo bối cảnh vận hành công nghiệp (ATM/chu trình tiền), nhấn mạnh các ràng buộc đánh giá theo yêu cầu ngân hàng trung ương và tính khả thi triển khai. (Schulte, 2019; Pham, 2018)
+
+### 1.3. Hướng sản phẩm phát hiện tiền giả
+Trong các nguồn tổng hợp, phát hiện tiền giả xuất hiện theo 2 nhóm chính:
+- Dựa trên ảnh RGB (camera thường) kết hợp tiền xử lý và CNN/transfer learning. (Phong, 2022; Yildiz, 2020)
+- Kết hợp dữ liệu đặc thù (UV/IR) để tăng khả năng phân biệt đặc trưng bảo an. (Chhabra, 2025; Kim, 2020)
+
+---
+
+## 2) Framework / Library / Sourcecode
+
+### 2.1. Framework triển khai
+- **TensorFlow Lite**: được ghi nhận dùng cho suy diễn trên di động với thời gian suy diễn trung bình ~0.3 giây. (Albattah, 2024)
+- **Client–Server + Flask API**: mẫu triển khai dịch vụ xử lý ảnh (dù ở bài toán giấy tờ tùy thân), có thể tham chiếu cho hệ thống nhận dạng tiền: client gửi ảnh base64, server trả JSON. (Viên, 2022)
+- **Docker/Kubernetes**: được nhắc trong bối cảnh điều phối microservices cho xử lý dữ liệu IoT/stream (liên quan gián tiếp đến xử lý ảnh thời gian thực). (Hasan, 2022)
+
+### 2.2. Library/kiến trúc mô hình thường dùng
+- **Classification**:
+  - Ensemble CNN: MobileNetV2, EfficientNetB0, DenseNet121 (majority voting). (Albattah, 2024)
+  - AlexNet/VGG16/VGG19 fine-tune (banknotes). (Deb, 2020)
+  - ResNet/GoogleNet/Inception-ResNet-v2 cho phân loại thật/giả trong pipeline hai giai đoạn. (Phong, 2022)
+- **Detection**:
+  - Faster R-CNN (ResNet-50/VGG16) để định vị tờ tiền trong ảnh phức tạp. (Deb, 2020)
+  - YOLOv3 để phát hiện/cắt vùng tờ tiền trong pipeline đa quốc gia. (Phong, 2022)
+  - YOLOv4 cho bài toán phát hiện/cắt giấy tờ (tham chiếu triển khai). (Viên, 2022)
+  - YOLO (v8/v9/v10) cho hệ nhận dạng tiền Ai Cập. (Ghanem, 2025)
+
+### 2.3. Sourcecode/API công khai
+- Có ghi nhận “mô hình CNN đã huấn luyện và thuật toán được công khai để so sánh công bằng”, nhưng nội dung thô chưa cung cấp URL cụ thể. (Phong, 2022)
+
+---
+
+## 3) Research (Nghiên cứu)
+
+### 3.1. Hướng A — Ensemble CNN cho nhận dạng mệnh giá (mobile-first)
+- Excerpt: "The proposed system uses an ensemble of three CNN models: MobileNetV2, EfficientNetB0, and DenseNet121. The final prediction is determined by majority voting... Data augmentation techniq[...]" (Albattah, 2024)
+
+Các kỹ thuật tăng cường dữ liệu (xoay, lật, thay đổi độ sáng) được dùng để tăng độ bền vững trước biến dạng/noise/điều kiện chụp không lý tưởng. (Albattah, 2024)
+
+### 3.2. Hướng B — Hybrid detection + classification cho ảnh nền rối/nhiều tờ
+Pipeline tổng quát:
+- Ảnh đầu vào → phát hiện tiền giấy → cắt vùng tiền giấy → phân loại mệnh giá → trả kết quả. (Deb, 2020)
+
+Thành phần chính:
+- Detection: Faster R-CNN (ResNet-50/VGG16). (Deb, 2020)
+- Classification: hybrid CNN (AlexNet/VGG) + fusion (majority voting/average probability). (Deb, 2020)
+
+### 3.3. Hướng C — Phát hiện tiền giả
+- Dùng CNN tùy chỉnh cho phát hiện tiền giả thời gian thực trên camera. (Navaneetha, 2022)
+- Mô hình hai giai đoạn dùng YOLO-NAS và ảnh UV, hướng tới hỗ trợ người khiếm thị. (Chhabra, 2025)
+- Pipeline hai giai đoạn đa quốc gia: YOLOv3 detection + CNN classification, có tiền xử lý retinex/MSRCR để giảm ảnh hưởng chiếu sáng. (Phong, 2022)
+
+### 3.4. Hướng D — Đánh giá độ phù hợp/hư hỏng (fitness / quality)
+- Pipeline 3 giai đoạn dùng YOLOv3 để phát hiện/cắt, CNN để phân loại loại tiền, rồi CNN kết hợp đặc trưng phản xạ khả kiến và truyền qua hồng ngoại để phân loại “fitness”. (Kim, 2020)
+
+---
+
+## 4) Dataset (Cơ sở dữ liệu)
+
+### 4.1. Dataset Saudi Riyal (ảnh smartphone)
+- Excerpt: "A custom dataset of 6000 images was created for six Saudi Riyal denominations (1, 5, 10, 50, 100, 500 SAR), captured using smartphone cameras under various conditions." (Albattah, 2024)
+- Chia tập: 80% train, 10% validation, 10% test. (Albattah, 2024)
+
+### 4.2. Dataset VNBanknote (tự thu thập cho VND)
+- 8 mệnh giá VND (polymer/cotton), ảnh chụp điện thoại đa góc/ánh sáng/nền phức tạp; có nhãn cho detection (bounding box). (Deb, 2020)
+- Quy mô: hàng nghìn ảnh; classification 4000+ và có ảnh annotated cho detection; 80% train, 20% test. (Deb, 2020)
+
+### 4.3. Dataset Kaggle cho thật/giả (Rupee)
+- Dataset 3,753 ảnh tiền Rupee Ấn Độ thật và giả từ Kaggle. (Saraswathi, 2025)
+
+### 4.4. Dataset liên quan chống gian lận giấy tờ (tham chiếu)
+- DLC-2021: 1424 video clips, gồm nhiều loại “tài liệu gốc/copy/recapture”, phục vụ baseline cho các bài toán chống recapture/photocopy/lamination. (Polevoy, 2022)
+
+---
+
+## 5) Metric (Đo lường)
+
+### 5.1. Metric cho classification
+- Accuracy, Precision, Recall, F1-score là các chỉ số thường dùng.
+- Excerpt: "The ensemble model achieved an accuracy of 99.5%, precision of 99.6%, recall of 99.5%, and F1-score of 99.5%..." (Albattah, 2024)
+
+### 5.2. Metric cho detection
+- mAP là chỉ số phổ biến để đánh giá detector.
+- Với YOLO cho tiền Ai Cập, các chỉ số gồm precision/recall/F1-score và mAP@0.5, mAP@0.5:0.95. (Ghanem, 2025)
+
+### 5.3. Metric cho thời gian thực
+- Inference time/latency để chứng minh khả năng chạy real-time trên mobile/GPU.
+- Nội dung thô ghi nhận inference time trung bình 0.3 giây trên mobile (TensorFlow Lite). (Albattah, 2024)
+
+---
+
+## Gợi ý chương “Discuss/Other” (gộp khi ít dữ liệu)
+
+Nếu cần gộp các nội dung liên quan gián tiếp:
+- Xử lý dữ liệu phân tán/điều phối microservices cho luồng ảnh IoT (edge–fog–cloud) để giảm độ trễ. (Hasan, 2022)
+- Đánh giá chất lượng ảnh tài liệu và chống recapture (hữu ích khi mở rộng chống gian lận). (Shemiakina, 2021; Polevoy, 2022)
